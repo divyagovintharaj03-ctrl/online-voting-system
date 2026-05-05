@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}{{ poll.question }} – SilentVote{% endblock %}
+
+{% block content %}
+<div class="poll-page">
+  <div class="poll-header">
+    <a href="{{ url_for('index') }}" class="back-link">← Back to Polls</a>
+    <div class="poll-status-row">
+      {% if poll.active %}
+      <span class="badge-live">● LIVE</span>
+      {% else %}
+      <span class="badge-closed">✓ CLOSED</span>
+      {% endif %}
+      <span class="poll-id-tag">ID: {{ poll.id }}</span>
+    </div>
+    <h1 class="poll-question">{{ poll.question }}</h1>
+    <p class="poll-meta">{{ total_votes }} vote{{ 's' if total_votes != 1 else '' }} cast &bull; {{ poll.created_at }}</p>
+  </div>
+
+  <div class="poll-layout">
+    <!-- Voting / Results Card -->
+    <div class="poll-main">
+      {% if not has_voted and poll.active %}
+      <!-- Voting Form -->
+      <form id="voteForm" class="vote-form">
+        <p class="vote-hint">
+          {% if poll.poll_type == "multiple" %}
+          ☑ Select all that apply
+          {% else %}
+          ◉ Select one answer
+          {% endif %}
+        </p>
+        <div class="options-vote-list" id="optionsList">
+          {% for option in poll.options %}
+          <label class="vote-option" id="opt-{{ loop.index }}">
+            <input
+              type="{{ 'checkbox' if poll.poll_type == 'multiple' else 'radio' }}"
+              name="choice"
+              value="{{ option }}"
+              class="vote-input"
+            />
+            <div class="vote-card">
+              <span class="vote-icon">{{ '☐' if poll.poll_type == 'multiple' else '○' }}</span>
+              <span class="vote-text">{{ option }}</span>
+            </div>
+          </label>
+          {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="submitVote">
+          🗳️ Cast Vote
+        </button>
+      </form>
+
+      {% else %}
+      <!-- Results View -->
+      <div class="results-view" id="resultsView">
+        <h3 class="results-subtitle">
+          {% if has_voted %}✅ Your vote was recorded!{% else %}Poll Results{% endif %}
+        </h3>
+        {% for option in poll.options %}
+        <div class="result-row" data-option="{{ option }}">
+          <div class="result-label">
+            <span class="result-text">{{ option }}</span>
+            <span class="result-count">{{ poll.votes[option] }} vote{{ 's' if poll.votes[option] != 1 else '' }}</span>
+          </div>
+          <div class="result-bar-wrap">
+            <div class="result-bar" style="width: {{ percentages[option] }}%"></div>
+          </div>
+          <span class="result-pct">{{ percentages[option] }}%</span>
+        </div>
+        {% endfor %}
+        <p class="total-label">Total: {{ total_votes }} vote{{ 's' if total_votes != 1 else '' }}</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Sidebar -->
+    <div class="poll-sidebar">
+      <!-- Share -->
+      <div class="sidebar-card">
+        <h4 class="sidebar-title">🔗 Share Poll</h4>
+        <div class="share-url-wrap">
+          <input type="text" class="share-url" id="shareUrl" value="{{ request.url }}" readonly />
+          <button class="btn btn-ghost btn-sm" onclick="copyUrl()">Copy</button>
+        </div>
+        <span class="copy-confirm" id="copyConfirm">✓ Copied!</span>
+      </div>
+
+      <!-- Info -->
+      <div class="sidebar-card">
+        <h4 class="sidebar-title">📊 Poll Info</h4>
+        <ul class="info-list">
+          <li><span>Type</span><strong>{{ poll.poll_type|title }}</strong></li>
+          <li><span>Options</span><strong>{{ poll.options|length }}</strong></li>
+          <li><span>Votes</span><strong>{{ total_votes }}</strong></li>
+          <li><span>Created</span><strong>{{ poll.created_at }}</strong></li>
+        </ul>
+      </div>
+
+      <!-- Actions -->
+      {% if poll.active %}
+      <form method="POST" action="{{ url_for('close_poll', poll_id=poll.id) }}">
+        <button type="submit" class="btn btn-danger btn-full" onclick="return confirm('Close this poll?')">
+          🔒 Close Poll
+        </button>
+      </form>
+      {% else %}
+      <a href="{{ url_for('results', poll_id=poll.id) }}" class="btn btn-ghost btn-full">
+        📈 Full Results
+      </a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const pollId = "{{ poll.id }}";
+  const hasVoted = {{ 'true' if has_voted else 'false' }};
+  const pollActive = {{ 'true' if poll.active else 'false' }};
+
+  // Live option selection highlight
+  document.querySelectorAll(".vote-option").forEach(label => {
+    const input = label.querySelector("input");
+    const icon = label.querySelector(".vote-icon");
+    const isMulti = input.type === "checkbox";
+
+    input.addEventListener("change", () => {
+      if (!isMulti) {
+        document.querySelectorAll(".vote-option").forEach(l => {
+          l.classList.remove("selected");
+          l.querySelector(".vote-icon").textContent = "○";
+        });
+      }
+      if (input.checked) {
+        label.classList.add("selected");
+        icon.textContent = isMulti ? "☑" : "●";
+      } else {
+        label.classList.remove("selected");
+        icon.textContent = isMulti ? "☐" : "○";
+      }
+    });
+  });
+
+  // Vote form submit
+  const voteForm = document.getElementById("voteForm");
+  if (voteForm) {
+    voteForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(voteForm);
+      const btn = document.getElementById("submitVote");
+      btn.disabled = true;
+      btn.textContent = "Submitting…";
+
+      const res = await fetch(`/vote/${pollId}`, { method: "POST", body: fd });
+      const data = await res.json();
+
+      if (data.success) {
+        btn.textContent = "✅ Voted!";
+        setTimeout(() => location.reload(), 800);
+      } else {
+        btn.textContent = data.error || "Error";
+        setTimeout(() => { btn.disabled = false; btn.textContent = "🗳️ Cast Vote"; }, 1500);
+      }
+    });
+  }
+
+  // Live refresh for active polls
+  if (pollActive && hasVoted) {
+    setInterval(async () => {
+      const res = await fetch(`/api/poll/${pollId}/live`);
+      const data = await res.json();
+      document.querySelectorAll(".result-row").forEach(row => {
+        const opt = row.dataset.option;
+        if (data.votes[opt] !== undefined) {
+          row.querySelector(".result-count").textContent =
+            data.votes[opt] + (data.votes[opt] === 1 ? " vote" : " votes");
+          row.querySelector(".result-bar").style.width = data.percentages[opt] + "%";
+          row.querySelector(".result-pct").textContent = data.percentages[opt] + "%";
+        }
+      });
+      const total = row => document.querySelector(".total-label");
+      const tl = document.querySelector(".total-label");
+      if (tl) tl.textContent = `Total: ${data.total} vote${data.total !== 1 ? 's' : ''}`;
+    }, 3000);
+  }
+
+  function copyUrl() {
+    navigator.clipboard.writeText(document.getElementById("shareUrl").value);
+    const c = document.getElementById("copyConfirm");
+    c.style.display = "block";
+    setTimeout(() => c.style.display = "none", 2000);
+  }
+</script>
+{% endblock %}

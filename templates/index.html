@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}SilentVote – Classroom Polling Platform{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+  <div class="hero-badge">✨ Real-time • Anonymous • Instant</div>
+  <h1 class="hero-title">
+    Classroom Voting,<br />
+    <span class="gradient-text">Reimagined</span>
+  </h1>
+  <p class="hero-sub">Create beautiful polls in seconds. Let your class vote silently, see results live, and keep everyone engaged — no accounts needed.</p>
+  <div class="hero-actions">
+    <a href="{{ url_for('create_poll') }}" class="btn btn-primary btn-lg">
+      <span>🚀 Create a Poll</span>
+    </a>
+    <a href="#polls" class="btn btn-ghost btn-lg">View Active Polls</a>
+  </div>
+
+  <!-- Stats bar -->
+  <div class="stats-bar">
+    <div class="stat-item">
+      <span class="stat-number">{{ active_polls|length }}</span>
+      <span class="stat-label">Active Polls</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+      <span class="stat-number">{{ closed_polls|length }}</span>
+      <span class="stat-label">Completed</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+      <span class="stat-number">∞</span>
+      <span class="stat-label">Possibilities</span>
+    </div>
+  </div>
+</section>
+
+<!-- Active Polls -->
+<section class="polls-section" id="polls">
+  <div class="section-header">
+    <h2 class="section-title">
+      <span class="pulse-dot"></span>
+      Active Polls
+    </h2>
+    <span class="section-badge">{{ active_polls|length }}</span>
+  </div>
+
+  {% if active_polls %}
+  <div class="polls-grid">
+    {% for poll_id, poll in active_polls.items() %}
+    <a href="{{ url_for('view_poll', poll_id=poll_id) }}" class="poll-card active-card">
+      <div class="card-header">
+        <span class="card-badge live">● LIVE</span>
+        <span class="card-type">{{ poll.poll_type|title }}</span>
+      </div>
+      <h3 class="card-question">{{ poll.question }}</h3>
+      <div class="card-meta">
+        <span>🗳️ {{ poll.votes.values()|sum }} votes</span>
+        <span>📋 {{ poll.options|length }} options</span>
+      </div>
+      <div class="card-footer">
+        <span class="card-created">{{ poll.created_at }}</span>
+        <span class="card-arrow">→</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">📭</div>
+    <p>No active polls yet.</p>
+    <a href="{{ url_for('create_poll') }}" class="btn btn-primary">Create the first poll</a>
+  </div>
+  {% endif %}
+</section>
+
+<!-- Closed Polls -->
+{% if closed_polls %}
+<section class="polls-section">
+  <div class="section-header">
+    <h2 class="section-title">Completed Polls</h2>
+    <span class="section-badge closed-badge">{{ closed_polls|length }}</span>
+  </div>
+  <div class="polls-grid">
+    {% for poll_id, poll in closed_polls.items() %}
+    <a href="{{ url_for('results', poll_id=poll_id) }}" class="poll-card closed-card">
+      <div class="card-header">
+        <span class="card-badge closed">✓ CLOSED</span>
+        <span class="card-type">{{ poll.poll_type|title }}</span>
+      </div>
+      <h3 class="card-question">{{ poll.question }}</h3>
+      <div class="card-meta">
+        <span>🗳️ {{ poll.votes.values()|sum }} votes</span>
+        <span>📋 {{ poll.options|length }} options</span>
+      </div>
+      <div class="card-footer">
+        <span class="card-created">{{ poll.created_at }}</span>
+        <span class="card-arrow">→</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

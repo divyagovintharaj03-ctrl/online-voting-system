@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Results – {{ poll.question }} – SilentVote{% endblock %}
+
+{% block content %}
+<div class="results-page">
+  <div class="results-header">
+    <a href="{{ url_for('index') }}" class="back-link">← All Polls</a>
+    <div class="results-badge-row">
+      <span class="badge-closed">✓ COMPLETED</span>
+    </div>
+    <h1 class="page-title">{{ poll.question }}</h1>
+    <p class="poll-meta">{{ total_votes }} total vote{{ 's' if total_votes != 1 else '' }} &bull; {{ poll.created_at }}</p>
+  </div>
+
+  <!-- Winner Banner -->
+  {% if winner and total_votes > 0 %}
+  <div class="winner-banner">
+    <div class="winner-crown">🏆</div>
+    <div>
+      <p class="winner-label">Winning Answer</p>
+      <p class="winner-text">{{ winner }}</p>
+    </div>
+    <div class="winner-pct">{{ percentages[winner] }}%</div>
+  </div>
+  {% endif %}
+
+  <!-- Full Results -->
+  <div class="full-results-card">
+    <h2 class="results-card-title">Vote Breakdown</h2>
+    {% for option in poll.options %}
+    {% set is_winner = (option == winner and total_votes > 0) %}
+    <div class="fr-row {% if is_winner %}fr-winner{% endif %}">
+      <div class="fr-label">
+        {% if is_winner %}<span class="fr-crown">🥇</span>{% endif %}
+        <span class="fr-text">{{ option }}</span>
+        <span class="fr-count">{{ poll.votes[option] }}</span>
+      </div>
+      <div class="fr-bar-wrap">
+        <div class="fr-bar {% if is_winner %}fr-bar-gold{% endif %}"
+             style="width: {{ percentages[option] }}%; animation-delay: {{ loop.index0 * 0.1 }}s">
+        </div>
+      </div>
+      <span class="fr-pct">{{ percentages[option] }}%</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Actions -->
+  <div class="results-actions">
+    <a href="{{ url_for('create_poll') }}" class="btn btn-primary btn-lg">🚀 Create New Poll</a>
+    <a href="{{ url_for('index') }}" class="btn btn-ghost btn-lg">← All Polls</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Animate bars on load
+  window.addEventListener("load", () => {
+    document.querySelectorAll(".fr-bar").forEach((bar, i) => {
+      const w = bar.style.width;
+      bar.style.width = "0%";
+      setTimeout(() => { bar.style.width = w; }, 100 + i * 120);
+    });
+  });
+</script>
+{% endblock %}

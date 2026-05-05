@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Create Poll – SilentVote{% endblock %}
+
+{% block content %}
+<div class="form-page">
+  <div class="form-header">
+    <a href="{{ url_for('index') }}" class="back-link">← Back</a>
+    <h1 class="page-title">Create a <span class="gradient-text">New Poll</span></h1>
+    <p class="page-sub">Design your question, add options, and share the link instantly.</p>
+  </div>
+
+  {% if error %}
+  <div class="alert alert-error">⚠️ {{ error }}</div>
+  {% endif %}
+
+  <form method="POST" class="poll-form" id="createForm">
+    <!-- Question -->
+    <div class="form-group">
+      <label class="form-label" for="question">Poll Question</label>
+      <input
+        type="text"
+        id="question"
+        name="question"
+        class="form-input"
+        placeholder="e.g., Which topic should we cover next?"
+        required
+        maxlength="200"
+      />
+    </div>
+
+    <!-- Poll Type -->
+    <div class="form-group">
+      <label class="form-label">Response Type</label>
+      <div class="type-selector">
+        <label class="type-option" id="type-single-label">
+          <input type="radio" name="poll_type" value="single" checked />
+          <div class="type-card">
+            <span class="type-icon">◉</span>
+            <span class="type-name">Single Choice</span>
+            <span class="type-desc">Pick one answer</span>
+          </div>
+        </label>
+        <label class="type-option" id="type-multi-label">
+          <input type="radio" name="poll_type" value="multiple" />
+          <div class="type-card">
+            <span class="type-icon">☑</span>
+            <span class="type-name">Multiple Choice</span>
+            <span class="type-desc">Select all that apply</span>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Options -->
+    <div class="form-group">
+      <label class="form-label">Answer Options <span class="label-hint">(min 2)</span></label>
+      <div class="options-list" id="optionsList">
+        <div class="option-row">
+          <span class="option-num">A</span>
+          <input type="text" name="option" class="form-input option-input" placeholder="Option A" required />
+          <button type="button" class="option-remove hidden" onclick="removeOption(this)">✕</button>
+        </div>
+        <div class="option-row">
+          <span class="option-num">B</span>
+          <input type="text" name="option" class="form-input option-input" placeholder="Option B" required />
+          <button type="button" class="option-remove hidden" onclick="removeOption(this)">✕</button>
+        </div>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="addOptionBtn" onclick="addNewOption()">
+        + Add Option
+      </button>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-full btn-lg">
+      🚀 Launch Poll
+    </button>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const labels = "ABCDEFGHIJKLMNOP";
+  let count = 2;
+
+  function addNewOption() {
+    if (count >= 16) return;
+    const list = document.getElementById("optionsList");
+    const row = document.createElement("div");
+    row.className = "option-row";
+    row.innerHTML = `
+      <span class="option-num">${labels[count]}</span>
+      <input type="text" name="option" class="form-input option-input" placeholder="Option ${labels[count]}" />
+      <button type="button" class="option-remove" onclick="removeOption(this)">✕</button>
+    `;
+    list.appendChild(row);
+    count++;
+    updateRemoveButtons();
+  }
+
+  function removeOption(btn) {
+    btn.closest(".option-row").remove();
+    count--;
+    updateLabels();
+    updateRemoveButtons();
+  }
+
+  function updateLabels() {
+    document.querySelectorAll(".option-row").forEach((row, i) => {
+      row.querySelector(".option-num").textContent = labels[i];
+      row.querySelector("input").placeholder = `Option ${labels[i]}`;
+    });
+  }
+
+  function updateRemoveButtons() {
+    const rows = document.querySelectorAll(".option-row");
+    rows.forEach((row, i) => {
+      const btn = row.querySelector(".option-remove");
+      btn.classList.toggle("hidden", rows.length <= 2);
+    });
+  }
+
+  // Type card selection highlight
+  document.querySelectorAll('input[name="poll_type"]').forEach(radio => {
+    radio.addEventListener("change", () => {
+      document.querySelectorAll(".type-card").forEach(c => c.classList.remove("selected"));
+      radio.nextElementSibling.classList.add("selected");
+    });
+  });
+  document.querySelector('input[name="poll_type"]:checked').nextElementSibling.classList.add("selected");
+</script>
+{% endblock %}
